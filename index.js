@@ -138,6 +138,11 @@ app.listen(PORT, () => console.log(`API running on port ${PORT}`));
 
 client.login(process.env.DISCORD_TOKEN).then(async () => {
     const rest = new REST().setToken(process.env.DISCORD_TOKEN);
-    await rest.put(Routes.applicationCommands(client.user.id), { body: commands });
+    const GUILD_ID = "1444625870013599758"; // Włącz Tryb Dewelopera na Discordzie -> Prawy przycisk na serwer -> Kopiuj ID
+
+await rest.put(
+    Routes.applicationGuildCommands(client.user.id, GUILD_ID),
+    { body: commands }
+);
     console.log('Bot i Komendy zarejestrowane!');
 });
