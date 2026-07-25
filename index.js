@@ -21,6 +21,7 @@ function saveDatabase() {
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
 const commands = [
+    // 1. NOWY PRESET (bez ETD i ETA)
     new SlashCommandBuilder()
         .setName('nowy_preset')
         .setDescription('Tworzy nowy preset lotu')
@@ -31,17 +32,18 @@ const commands = [
         .addStringOption(o => o.setName('arr').setDescription('Kod ARR').setRequired(true))
         .addStringOption(o => o.setName('odlot').setDescription('Czas odlotu').setRequired(true))
         .addStringOption(o => o.setName('przylot').setDescription('Czas przylotu').setRequired(true))
-        .addStringOption(o => o.setName('etd').setDescription('ETD').setRequired(true))
-        .addStringOption(o => o.setName('eta').setDescription('ETA').setRequired(true))
         .addStringOption(o => o.setName('imageid').setDescription('ID Obrazka').setRequired(true))
         .addStringOption(o => o.setName('placeid').setDescription('ID Place').setRequired(true)),
 
+    // 2. ZAŁADUJ PRESET (z dodanym ETD i ETA)
     new SlashCommandBuilder()
         .setName('załaduj_preset')
         .setDescription('Ładuje aktywny lot na serwerze')
         .addIntegerOption(o => o.setName('id').setDescription('ID Presetu').setRequired(true))
         .addStringOption(o => o.setName('godz').setDescription('Godzina (HH:MM)').setRequired(true))
-        .addStringOption(o => o.setName('data').setDescription('Data (DD.MM.YYYY)').setRequired(true)),
+        .addStringOption(o => o.setName('data').setDescription('Data (DD.MM.YYYY)').setRequired(true))
+        .addStringOption(o => o.setName('etd').setDescription('ETD (np. 18:30)').setRequired(true))
+        .addStringOption(o => o.setName('eta').setDescription('ETA (np. 20:15)').setRequired(true)),
 
     new SlashCommandBuilder()
         .setName('anuluj_lot')
@@ -72,8 +74,6 @@ client.on('interactionCreate', async interaction => {
             arr: options.getString('arr'),
             odlot: options.getString('odlot'),
             przylot: options.getString('przylot'),
-            etd: options.getString('etd'),
-            eta: options.getString('eta'),
             imageId: options.getString('imageid').replace(/\D/g, ''), // Tylko cyfry
             placeId: options.getString('placeid')
         };
@@ -85,9 +85,11 @@ client.on('interactionCreate', async interaction => {
         const id = options.getInteger('id');
         const godz = options.getString('godz');
         const data = options.getString('data');
+        const etd = options.getString('etd');
+        const eta = options.getString('eta');
 
-        // Walidacja formatu Daty (DD.MM.YYYY) i Godziny (HH:MM)
-        const dateRegex = /^\d{2}\.\d{2}\.\d{4}$/;
+        // Walidacja formatu Daty (DD.MM.YYYY lub DD.MM.YY) i Godziny (HH:MM)
+        const dateRegex = /^\d{2}\.\d{2}\.(\d{2}|\d{4})$/;
         const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 
         if (!dateRegex.test(data) || !timeRegex.test(godz)) {
@@ -98,13 +100,16 @@ client.on('interactionCreate', async interaction => {
             return interaction.reply({ content: '❌ Nie znaleziono takiego presetu!', ephemeral: true });
         }
 
+        // Przypisujemy ETD i ETA bezpośrednio do ładowanego lotu
         activeFlight = {
             ...presets[id],
             targetGodz: godz,
-            targetData: data
+            targetData: data,
+            etd: etd,
+            eta: eta
         };
         saveDatabase();
-        await interaction.reply(`✈️ Załadowano lot **ID ${id}** na **${data} ${godz}**`);
+        await interaction.reply(`✈️ Załadowano lot **ID ${id}** na **${data} ${godz}** | ETD: **${etd}** | ETA: **${eta}**`);
     }
 
     if (commandName === 'anuluj_lot') {
@@ -121,7 +126,7 @@ client.on('interactionCreate', async interaction => {
 
     if (commandName === 'aktywny_lot') {
         if (!activeFlight) return interaction.reply('Brak aktywnego lotu.');
-        await interaction.reply(`🟢 Aktywny lot ID: **${activeFlight.id}** (${activeFlight.numerLotu})`);
+        await interaction.reply(`🟢 Aktywny lot ID: **${activeFlight.id}** (${activeFlight.numerLotu}) | ETD: **${activeFlight.etd}** | ETA: **${activeFlight.eta}**`);
     }
 });
 
