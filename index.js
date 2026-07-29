@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.API_KEY || "SuperTajnyKlucz123";
 
 // ID Roli Staff
-const STAFF_ROLE_ID = process.env.STAFF_ROLE_ID || "TUTAJ_WPISZ_ID_ROLI";
+const STAFF_ROLE_ID = process.env.STAFF_ROLE_ID || "1448322776401317908";
 
 // Baza danych w plikach JSON
 let presets = fs.existsSync('./presets.json') ? JSON.parse(fs.readFileSync('./presets.json')) : {};
