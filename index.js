@@ -8,6 +8,9 @@ app.use(express.json());
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.API_KEY || "SuperTajnyKlucz123";
 
+// ⚠️ WPISZ TUTAJ ID ROLI STAFF Z DISCORDA (lub dodaj zmienną STAFF_ROLE_ID w Railway)
+const STAFF_ROLE_ID = process.env.STAFF_ROLE_ID || "1448322776401317908";
+
 // Baza danych w plikach JSON
 let presets = fs.existsSync('./presets.json') ? JSON.parse(fs.readFileSync('./presets.json')) : {};
 let activeFlight = fs.existsSync('./activeFlight.json') ? JSON.parse(fs.readFileSync('./activeFlight.json')) : null;
@@ -18,10 +21,9 @@ function saveDatabase() {
 }
 
 // ---------------- DISCORD BOT ----------------
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 
 const commands = [
-    // 1. NOWY PRESET (bez ETD i ETA)
     new SlashCommandBuilder()
         .setName('nowy_preset')
         .setDescription('Tworzy nowy preset lotu')
@@ -35,7 +37,6 @@ const commands = [
         .addStringOption(o => o.setName('imageid').setDescription('ID Obrazka').setRequired(true))
         .addStringOption(o => o.setName('placeid').setDescription('ID Place').setRequired(true)),
 
-    // 2. ZAŁADUJ PRESET (z dodanym ETD i ETA)
     new SlashCommandBuilder()
         .setName('załaduj_preset')
         .setDescription('Ładuje aktywny lot na serwerze')
@@ -60,6 +61,17 @@ const commands = [
 
 client.on('interactionCreate', async interaction => {
     if (!interaction.isChatInputCommand()) return;
+
+    // === STAFF LOCK: Sprawdzanie czy użytkownik ma wymaganą rolę ===
+    const member = interaction.member;
+    const hasStaffRole = member && member.roles && member.roles.cache.has(STAFF_ROLE_ID);
+
+    if (!hasStaffRole) {
+        return interaction.reply({ 
+            content: '❌ Nie masz uprawnień do używania tych komend! (Wymagana rola Staff)', 
+            ephemeral: true 
+        });
+    }
 
     const { commandName, options } = interaction;
 
@@ -88,7 +100,6 @@ client.on('interactionCreate', async interaction => {
         const etd = options.getString('etd');
         const eta = options.getString('eta');
 
-        // Walidacja formatu Daty (DD.MM.YYYY lub DD.MM.YY) i Godziny (HH:MM)
         const dateRegex = /^\d{2}\.\d{2}\.(\d{2}|\d{4})$/;
         const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -100,7 +111,6 @@ client.on('interactionCreate', async interaction => {
             return interaction.reply({ content: '❌ Nie znaleziono takiego presetu!', ephemeral: true });
         }
 
-        // Przypisujemy ETD i ETA bezpośrednio do ładowanego lotu
         activeFlight = {
             ...presets[id],
             targetGodz: godz,
@@ -138,16 +148,10 @@ app.get('/api/flight', (req, res) => {
     res.json({ activeFlight });
 });
 
-// Start Serwera
 app.listen(PORT, () => console.log(`API running on port ${PORT}`));
 
 client.login(process.env.DISCORD_TOKEN).then(async () => {
     const rest = new REST().setToken(process.env.DISCORD_TOKEN);
-    const GUILD_ID = "1444625870013599758"; // Włącz Tryb Dewelopera na Discordzie -> Prawy przycisk na serwer -> Kopiuj ID
-
-await rest.put(
-    Routes.applicationGuildCommands(client.user.id, GUILD_ID),
-    { body: commands }
-);
+    await rest.put(Routes.applicationCommands(client.user.id), { body: commands });
     console.log('Bot i Komendy zarejestrowane!');
 });
