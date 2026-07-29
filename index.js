@@ -37,8 +37,9 @@ const commands = [
         .addStringOption(o => o.setName('imageid').setDescription('ID Obrazka').setRequired(true))
         .addStringOption(o => o.setName('placeid').setDescription('ID Place').setRequired(true)),
 
+    // ZMIANA: zaladuj_preset (bez 'ł')
     new SlashCommandBuilder()
-        .setName('załaduj_preset')
+        .setName('zaladuj_preset')
         .setDescription('Ładuje aktywny lot na serwerze')
         .addIntegerOption(o => o.setName('id').setDescription('ID Presetu').setRequired(true))
         .addStringOption(o => o.setName('godz').setDescription('Godzina (HH:MM)').setRequired(true))
@@ -46,9 +47,9 @@ const commands = [
         .addStringOption(o => o.setName('etd').setDescription('ETD (np. 18:30)').setRequired(true))
         .addStringOption(o => o.setName('eta').setDescription('ETA (np. 20:15)').setRequired(true)),
 
-    // NOWA KOMENDA: USUWANIE PRESETU
+    // ZMIANA: usun_preset (bez 'ń')
     new SlashCommandBuilder()
-        .setName('usuń_preset')
+        .setName('usun_preset')
         .setDescription('Usuwa wybrany preset z bazy danych')
         .addIntegerOption(o => o.setName('id').setDescription('ID Presetu do usunięcia').setRequired(true)),
 
@@ -99,7 +100,7 @@ client.on('interactionCreate', async interaction => {
         await interaction.reply(`✅ Utworzono preset o ID: **${id}**`);
     }
 
-    if (commandName === 'załaduj_preset') {
+    if (commandName === 'zaladuj_preset') {
         const id = options.getInteger('id');
         const godz = options.getString('godz');
         const data = options.getString('data');
@@ -128,8 +129,7 @@ client.on('interactionCreate', async interaction => {
         await interaction.reply(`✈️ Załadowano lot **ID ${id}** na **${data} ${godz}** | ETD: **${etd}** | ETA: **${eta}**`);
     }
 
-    // LOGIKA USUWANIA PRESETU
-    if (commandName === 'usuń_preset') {
+    if (commandName === 'usun_preset') {
         const id = options.getInteger('id');
 
         if (!presets[id]) {
@@ -137,7 +137,7 @@ client.on('interactionCreate', async interaction => {
         }
 
         const removedPreset = presets[id];
-        delete presets[id]; // Usunięcie z obiektu
+        delete presets[id];
         saveDatabase();
 
         await interaction.reply(`🗑️ Pomyślnie usunięto preset **ID ${id}** (${removedPreset.dep} -> ${removedPreset.arr}).`);
@@ -175,4 +175,4 @@ client.login(process.env.DISCORD_TOKEN).then(async () => {
     const rest = new REST().setToken(process.env.DISCORD_TOKEN);
     await rest.put(Routes.applicationCommands(client.user.id), { body: commands });
     console.log('Bot i Komendy zarejestrowane!');
-});
+}).catch(console.error);
