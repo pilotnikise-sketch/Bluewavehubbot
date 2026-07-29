@@ -8,8 +8,9 @@ app.use(express.json());
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.API_KEY || "SuperTajnyKlucz123";
 
-// ID Roli Staff
+// ID Roli Staff oraz ID Twojego Serwera Discord
 const STAFF_ROLE_ID = process.env.STAFF_ROLE_ID || "1448322776401317908";
+const GUILD_ID = process.env.GUILD_ID || "1444625870013599758"; // <-- Wpisz ID Serwera!
 
 // Baza danych w plikach JSON
 let presets = fs.existsSync('./presets.json') ? JSON.parse(fs.readFileSync('./presets.json')) : {};
@@ -37,7 +38,6 @@ const commands = [
         .addStringOption(o => o.setName('imageid').setDescription('ID Obrazka').setRequired(true))
         .addStringOption(o => o.setName('placeid').setDescription('ID Place').setRequired(true)),
 
-    // ZMIANA: zaladuj_preset (bez 'ł')
     new SlashCommandBuilder()
         .setName('zaladuj_preset')
         .setDescription('Ładuje aktywny lot na serwerze')
@@ -47,7 +47,6 @@ const commands = [
         .addStringOption(o => o.setName('etd').setDescription('ETD (np. 18:30)').setRequired(true))
         .addStringOption(o => o.setName('eta').setDescription('ETA (np. 20:15)').setRequired(true)),
 
-    // ZMIANA: usun_preset (bez 'ń')
     new SlashCommandBuilder()
         .setName('usun_preset')
         .setDescription('Usuwa wybrany preset z bazy danych')
@@ -171,8 +170,16 @@ app.get('/api/flight', (req, res) => {
 
 app.listen(PORT, () => console.log(`API running on port ${PORT}`));
 
+// ---------------- REJESTRACJA KOMEND NA KONKRETNYM SERWERZE ----------------
 client.login(process.env.DISCORD_TOKEN).then(async () => {
     const rest = new REST().setToken(process.env.DISCORD_TOKEN);
-    await rest.put(Routes.applicationCommands(client.user.id), { body: commands });
-    console.log('Bot i Komendy zarejestrowane!');
-}).catch(console.error);
+    try {
+        await rest.put(
+            Routes.applicationGuildCommands(client.user.id, GUILD_ID), // <-- Zmiana na Guild Commands
+            { body: commands }
+        );
+        console.log(`✅ Komendy zostały pomyślnie zarejestrowane na serwerze (${GUILD_ID})!`);
+    } catch (error) {
+        console.error("❌ Błąd rejestracji komend:", error);
+    }
+});
