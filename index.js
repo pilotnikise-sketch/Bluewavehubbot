@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, SlashCommandBuilder, REST, Routes, EmbedBuilder } = require('discord.js');
+const { Client, GatewayIntentBits, SlashCommandBuilder, REST, Routes } = require('discord.js');
 const express = require('express');
 const fs = require('fs');
 
@@ -8,8 +8,8 @@ app.use(express.json());
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.API_KEY || "SuperTajnyKlucz123";
 
-// ⚠️ WPISZ TUTAJ ID ROLI STAFF Z DISCORDA (lub dodaj zmienną STAFF_ROLE_ID w Railway)
-const STAFF_ROLE_ID = process.env.STAFF_ROLE_ID || "1448322776401317908";
+// ID Roli Staff
+const STAFF_ROLE_ID = process.env.STAFF_ROLE_ID || "TUTAJ_WPISZ_ID_ROLI";
 
 // Baza danych w plikach JSON
 let presets = fs.existsSync('./presets.json') ? JSON.parse(fs.readFileSync('./presets.json')) : {};
@@ -46,6 +46,12 @@ const commands = [
         .addStringOption(o => o.setName('etd').setDescription('ETD (np. 18:30)').setRequired(true))
         .addStringOption(o => o.setName('eta').setDescription('ETA (np. 20:15)').setRequired(true)),
 
+    // NOWA KOMENDA: USUWANIE PRESETU
+    new SlashCommandBuilder()
+        .setName('usuń_preset')
+        .setDescription('Usuwa wybrany preset z bazy danych')
+        .addIntegerOption(o => o.setName('id').setDescription('ID Presetu do usunięcia').setRequired(true)),
+
     new SlashCommandBuilder()
         .setName('anuluj_lot')
         .setDescription('Anuluje trwający lot'),
@@ -62,7 +68,7 @@ const commands = [
 client.on('interactionCreate', async interaction => {
     if (!interaction.isChatInputCommand()) return;
 
-    // === STAFF LOCK: Sprawdzanie czy użytkownik ma wymaganą rolę ===
+    // === STAFF LOCK ===
     const member = interaction.member;
     const hasStaffRole = member && member.roles && member.roles.cache.has(STAFF_ROLE_ID);
 
@@ -86,7 +92,7 @@ client.on('interactionCreate', async interaction => {
             arr: options.getString('arr'),
             odlot: options.getString('odlot'),
             przylot: options.getString('przylot'),
-            imageId: options.getString('imageid').replace(/\D/g, ''), // Tylko cyfry
+            imageId: options.getString('imageid').replace(/\D/g, ''),
             placeId: options.getString('placeid')
         };
         saveDatabase();
@@ -120,6 +126,21 @@ client.on('interactionCreate', async interaction => {
         };
         saveDatabase();
         await interaction.reply(`✈️ Załadowano lot **ID ${id}** na **${data} ${godz}** | ETD: **${etd}** | ETA: **${eta}**`);
+    }
+
+    // LOGIKA USUWANIA PRESETU
+    if (commandName === 'usuń_preset') {
+        const id = options.getInteger('id');
+
+        if (!presets[id]) {
+            return interaction.reply({ content: `❌ Nie znaleziono presetu o ID **${id}**!`, ephemeral: true });
+        }
+
+        const removedPreset = presets[id];
+        delete presets[id]; // Usunięcie z obiektu
+        saveDatabase();
+
+        await interaction.reply(`🗑️ Pomyślnie usunięto preset **ID ${id}** (${removedPreset.dep} -> ${removedPreset.arr}).`);
     }
 
     if (commandName === 'anuluj_lot') {
